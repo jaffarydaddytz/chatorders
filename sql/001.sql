@@ -1,0 +1,11 @@
+BEGIN;
+CREATE TABLE IF NOT EXISTS customers (sender text PRIMARY KEY, created_at timestamptz DEFAULT now());
+CREATE TABLE IF NOT EXISTS conversations (sender text PRIMARY KEY REFERENCES customers, state jsonb NOT NULL DEFAULT '{}', updated timestamptz DEFAULT now());
+CREATE TABLE IF NOT EXISTS webhook_events (event_id text PRIMARY KEY, result jsonb, owner_id text, received timestamptz DEFAULT now());
+CREATE TABLE IF NOT EXISTS messages (id bigserial PRIMARY KEY,sender text REFERENCES customers, inbound text, reply text, created_at timestamptz DEFAULT now());
+CREATE TABLE IF NOT EXISTS orders (id serial PRIMARY KEY, sender text REFERENCES customers,event_id text UNIQUE REFERENCES webhook_events, details jsonb NOT NULL,created_at timestamptz DEFAULT now());
+CREATE TABLE IF NOT EXISTS automation_jobs (id serial PRIMARY KEY, sender text REFERENCES customers, kind text NOT NULL,payload jsonb NOT NULL, status text DEFAULT 'pending', attempts int DEFAULT 0, due timestamptz DEFAULT now());
+CREATE INDEX IF NOT EXISTS ready_jobs ON automation_jobs(status,due);
+CREATE INDEX IF NOT EXISTS sender_jobs ON automation_jobs(sender,kind,id);
+CREATE TABLE IF NOT EXISTS automation_logs (id bigserial PRIMARY KEY,job_id int REFERENCES automation_jobs, outcome text,created_at timestamptz DEFAULT now());
+COMMIT;
